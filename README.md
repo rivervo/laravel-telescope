@@ -8,6 +8,7 @@
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [Dashboard authorization](#dashboard-authorization)
+- [Content Security Policy](#content-security-policy)
 - [Watchers](#watchers)
 - [Commands](#commands)
 - [Differences from PHP](#differences-from-php)
@@ -49,6 +50,7 @@ The provider has PHP's `Telescope::*` settings as methods:
 | PHP | Rust |
 | --- | --- |
 | `Telescope::auth()` | `auth(\|request\| ...)` |
+| `Telescope::cspNonce($nonce)` | `laravel_telescope::csp_nonce(nonce)`, for the current request |
 | `Telescope::night()` | `night()` |
 | `Telescope::hideRequestHeaders()`, `hideRequestParameters()`, `hideResponseParameters()` | `hide_request_headers(&[..])`, `hide_request_parameters(&[..])`, `hide_response_parameters(&[..])` |
 | `$request->user()` on entries | `user::<User>()` |
@@ -68,6 +70,18 @@ TelescopeServiceProvider::new().auth(|request| {
     })
 })
 ```
+
+Each application keeps its own callback, so several applications in one process (such as parallel tests) don't share it.
+
+## Content Security Policy
+
+When the request has a CSP nonce, the dashboard's `<style>` and `<script>` tags and the font stylesheet's `<link>` carry it as `nonce="..."`, as Laravel's Vite helper does for stylesheets. Without one, they have no `nonce` attribute. The nonce is Laravel Rust's per-request [`laravel::view::csp_nonce()`](https://docs.rs/laravel-rust/latest/laravel/view/fn.csp_nonce.html), which [laravel-csp](https://crates.io/crates/laravel-csp)'s middleware sets. With another CSP middleware, set it with `laravel::view::use_csp_nonce(..)` or with PHP's `Telescope::cspNonce()`:
+
+```rust,ignore
+laravel_telescope::csp_nonce(&nonce); // for the current request
+```
+
+The nonce alone isn't enough for a strict policy. As in PHP, the dashboard's Vue app compiles its templates in the browser, which needs `'unsafe-eval'` in `script-src`, and the page loads the Figtree font from `fonts.bunny.net` (`font-src`; the stylesheet itself carries the nonce). Its favicon is a `data:` image, and entries show Gravatar images from `www.gravatar.com` (`img-src`).
 
 ## Watchers
 
@@ -100,7 +114,7 @@ laravel telescope:resume
 - Request entries have no `controller_action`, `middleware` or `memory`; a job entry is recorded when the job finishes, so it isn't `pending` first, and has no `data` or `timeout`.
 - Exceptions have the error's causes in place of PHP's stack trace.
 - Models are watched one by one with `watch_model::<M>()`, since Laravel Rust has no global model events.
-- The dashboard's time zone is UTC: Laravel Rust has no `app.timezone`. `Telescope::filter()`, `tag()`, `avatar()`, `$domain` and the CSP nonce aren't offered.
+- The dashboard's time zone is UTC: Laravel Rust has no `app.timezone`. `Telescope::filter()`, `tag()`, `avatar()` and `$domain` aren't offered.
 
 ## License
 

@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## Unreleased
 
+## 0.1.4 — 2026-12-02
+
+- The dashboard works under a Content Security Policy with nonces: when the request has a CSP nonce (`laravel::view::csp_nonce()`, which laravel-csp sets), its `<style>` and `<script>` tags carry `nonce="..."`, as PHP's `$nonceAttribute`, and so does the Bunny Fonts stylesheet `<link>`, as Laravel's Vite helper does for stylesheets. Without a nonce, the page is unchanged.
+- Added `laravel_telescope::csp_nonce(nonce)`, PHP's `Telescope::cspNonce()`: it sets the nonce for the current request.
+- The `auth(..)` callback is kept in the application's container instead of a process-wide `OnceLock`, so a second application in the same process (such as parallel tests) uses its own callback, not the first one's.
+
 ## 0.1.3 — 2026-12-02
 
 - Fixed: the request watcher recorded only the body input as the payload, so a `GET` request's query parameters were missing. It now records `$request->input()` as PHP does: the query string with the body on top, with `hidden_request_parameters` hidden in both.

@@ -12,7 +12,7 @@ mod watchers;
 
 pub use config::TelescopeConfig;
 pub use entry::{IncomingEntry, entry_type, is_recording, record};
-pub use http::{AuthUsing, Authorize, check};
+pub use http::{AuthUsing, Authorize, check, csp_nonce};
 pub use provider::TelescopeServiceProvider;
 pub use storage::{EntriesRepository, EntryQueryOptions, EntryResult};
 pub use watchers::{LogWatcher, RecordRequests, RememberRequestUser};

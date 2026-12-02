@@ -55,7 +55,30 @@ fn database_url() -> String {
     std::env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite::memory:".to_owned())
 }
 
+/// Sets the request's CSP nonce from an `x-csp-nonce` header, as an application's CSP middleware
+/// would, with `laravel_telescope::csp_nonce` (`Telescope::cspNonce()`).
+#[derive(Debug, Clone, Copy)]
+struct CspNonce;
+
+impl laravel::http::Middleware for CspNonce {
+    async fn handle(
+        &self,
+        request: laravel::http::Request,
+        next: laravel::http::Next,
+    ) -> laravel::Result<laravel::http::Response> {
+        if let Some(nonce) = request.header("x-csp-nonce") {
+            laravel_telescope::csp_nonce(nonce.to_owned());
+        }
+        Ok(next.run(request).await)
+    }
+}
+
 fn app() -> Application {
+    app_authorizing("x-telescope")
+}
+
+/// The test application, whose `auth()` callback allows requests with the `header` header.
+fn app_authorizing(header: &'static str) -> Application {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
         .with_envs([("DATABASE_URL", database_url())])
@@ -70,8 +93,11 @@ fn app() -> Application {
                 TelescopeServiceProvider::new()
                     .user::<User>()
                     .watch_model::<User>()
-                    .auth(|request| Box::pin(async move { request.headers.contains_key("x-telescope") })),
+                    .auth(move |request| Box::pin(async move { request.headers.contains_key(header) })),
             );
+        })
+        .with_middleware(|middleware, _| {
+            middleware.append(CspNonce);
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
@@ -243,6 +269,54 @@ async fn serves_the_dashboard_to_authorized_requests(app: Application) -> larave
         "window.Telescope = {\"path\":\"telescope\",\"timezone\":\"UTC\",\"recording\":true};\n    v"
     );
     assert!(!html.contains("__TELESCOPE_"));
+    Ok(())
+}
+
+#[laravel::test(app = app)]
+async fn the_dashboard_tags_carry_the_csp_nonce(app: Application) -> laravel::Result<()> {
+    let page = app
+        .get("/telescope")
+        .header("x-telescope", "1")
+        .header("x-csp-nonce", "r4nd\"om<")
+        .await;
+    page.assert_ok();
+    let html = page.text();
+    assert_eq!(html.matches("<style nonce=\"r4nd&quot;om&lt;\">").count(), 2);
+    assert_eq!(
+        html.matches("<script type=\"module\" nonce=\"r4nd&quot;om&lt;\">")
+            .count(),
+        1
+    );
+    assert!(!html.contains("<style>"));
+    assert!(!html.contains("<script type=\"module\">"));
+    assert!(html.contains("<link href=\"https://fonts.bunny.net/css?family=figtree:300,400,500,600\" rel=\"stylesheet\" nonce=\"r4nd&quot;om&lt;\" />"));
+
+    let page = app.get("/telescope").header("x-telescope", "1").await;
+    page.assert_ok();
+    let html = page.text();
+    assert!(!html.contains("<style nonce"));
+    assert!(!html.contains("<script type=\"module\" nonce"));
+    assert_eq!(html.matches("<style>").count(), 2);
+    assert!(
+        html.contains(
+            "<link href=\"https://fonts.bunny.net/css?family=figtree:300,400,500,600\" rel=\"stylesheet\" />"
+        )
+    );
+    assert!(html.contains("<script type=\"module\">\n    window.Telescope = "));
+    Ok(())
+}
+
+#[laravel::test(app = app)]
+async fn each_application_keeps_its_own_auth_callback(app: Application) -> laravel::Result<()> {
+    let other = app_authorizing("x-other");
+    other.get("/telescope").header("x-other", "1").await.assert_ok();
+    other
+        .get("/telescope")
+        .header("x-telescope", "1")
+        .await
+        .assert_status(403);
+    app.get("/telescope").header("x-telescope", "1").await.assert_ok();
+    app.get("/telescope").header("x-other", "1").await.assert_status(403);
     Ok(())
 }
 

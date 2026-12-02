@@ -3,7 +3,7 @@
 //! `MonitoredTagController`, `RecordingController`, `EntriesController` and the `Authorize`
 //! middleware.
 
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use futures_util::future::BoxFuture;
 use laravel::http::{Middleware, Next, Request, Response};
@@ -17,18 +17,38 @@ use crate::storage::{EntriesRepository, EntryQueryOptions, EntryResult};
 /// Decides who may open the dashboard: `Telescope::auth()`.
 pub type AuthUsing = Arc<dyn Fn(&http::request::Parts) -> BoxFuture<'_, bool> + Send + Sync>;
 
-static AUTH_USING: OnceLock<AuthUsing> = OnceLock::new();
-
-pub(crate) fn set_auth_using(auth: AuthUsing) {
-    let _ = AUTH_USING.set(auth);
-}
+/// The application's `auth()` callback, kept in its container so each application has its own.
+#[derive(Clone)]
+pub(crate) struct DashboardAuth(pub(crate) AuthUsing);
 
 /// `Telescope::check()`: the `auth()` callback, or only in the `local` environment.
 pub async fn check(request: &http::request::Parts) -> bool {
-    match AUTH_USING.get() {
-        Some(auth) => auth(request).await,
-        None => laravel::config().app.env.is_local(),
+    match laravel::resolve::<DashboardAuth>().await {
+        Ok(auth) => (auth.0)(request).await,
+        Err(_) => laravel::config().app.env.is_local(),
     }
+}
+
+/// `Telescope::cspNonce()`: sets the Content Security Policy nonce that the dashboard's `<style>`,
+/// `<script>` and stylesheet `<link>` tags carry, for the current request.
+///
+/// It sets the request's [`laravel::view::use_csp_nonce`], which the dashboard reads, so an
+/// application whose CSP middleware already calls that (such as laravel-csp's) doesn't need it.
+/// Without a nonce, the tags have no `nonce` attribute. An empty string clears the nonce.
+///
+/// # Panics
+///
+/// Panics outside of the application.
+#[track_caller]
+pub fn csp_nonce(nonce: impl Into<String>) {
+    laravel::view::use_csp_nonce(nonce);
+}
+
+/// ` nonce="..."` with the request's CSP nonce, or nothing: `Telescope::$nonceAttribute`.
+fn nonce_attribute() -> String {
+    laravel::view::csp_nonce()
+        .map(|nonce| format!(" nonce=\"{}\"", escape(&nonce)))
+        .unwrap_or_default()
 }
 
 /// `Authorize`: a `403` unless [`check`] allows the request.
@@ -77,8 +97,9 @@ async fn layout(config: &TelescopeConfig) -> String {
     } else {
         include_str!("../resources/dist/styles.css")
     };
+    let nonce = nonce_attribute();
     let css = format!(
-        "<style>{}</style>\n    <style>{styles}</style>",
+        "<style{nonce}>{}</style>\n    <style{nonce}>{styles}</style>",
         include_str!("../resources/dist/app.css")
     );
     let variables = json!({
@@ -87,7 +108,7 @@ async fn layout(config: &TelescopeConfig) -> String {
         "recording": !paused().await,
     });
     let js = format!(
-        "<script type=\"module\">\n    window.Telescope = {};\n    {}\n</script>",
+        "<script type=\"module\"{nonce}>\n    window.Telescope = {};\n    {}\n</script>",
         serde_json::to_string(&variables)
             .unwrap_or_default()
             .replace("</", "<\\/"),
@@ -102,6 +123,7 @@ async fn layout(config: &TelescopeConfig) -> String {
         format!(" - {}", escape(name))
     };
     include_str!("../resources/layout.html")
+        .replace("__TELESCOPE_NONCE__", &nonce)
         .replace(
             "__TELESCOPE_CSRF__",
             &escape(&laravel::session::csrf_token().unwrap_or_default()),

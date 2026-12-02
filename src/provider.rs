@@ -130,7 +130,7 @@ impl ServiceProvider for TelescopeServiceProvider {
         app.migrations().add(laravel::db::migrations!("database/migrations"));
         app.discover(env!("CARGO_CRATE_NAME"));
         if let Some(auth) = &self.auth {
-            crate::http::set_auth_using(auth.clone());
+            app.instance(crate::http::DashboardAuth(auth.clone()));
         }
         let config = app.config().section::<TelescopeConfig>().clone();
         if !config.enabled {
