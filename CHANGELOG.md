@@ -4,6 +4,10 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## Unreleased
 
+## 0.1.1 — 2026-12-02
+
+- Fixed the README's settings table: an unescaped `|` in a cell broke the docs build.
+
 ## 0.1.0 — 2026-12-02
 
 First release.

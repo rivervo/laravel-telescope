@@ -48,7 +48,7 @@ The provider has PHP's `Telescope::*` settings as methods:
 
 | PHP | Rust |
 | --- | --- |
-| `Telescope::auth()` | `auth(|request| ...)` |
+| `Telescope::auth()` | `auth(\|request\| ...)` |
 | `Telescope::night()` | `night()` |
 | `Telescope::hideRequestHeaders()`, `hideRequestParameters()`, `hideResponseParameters()` | `hide_request_headers(&[..])`, `hide_request_parameters(&[..])`, `hide_response_parameters(&[..])` |
 | `$request->user()` on entries | `user::<User>()` |
