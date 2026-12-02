@@ -1,0 +1,42 @@
+[package]
+name = "laravel-telescope"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "An elegant debug assistant for Laravel Rust: a port of laravel/telescope with its dashboard."
+repository = "https://github.com/rivervo/laravel-telescope"
+readme = "README.md"
+keywords = ["laravel", "telescope", "debug", "monitoring", "dashboard"]
+categories = ["web-programming", "development-tools::debugging"]
+include = ["src/**", "database/**", "resources/**", "build.rs", "Cargo.toml", "README.md", "LICENSE.md", "rustfmt.toml"]
+
+[features]
+## Enables Laravel's SQLite driver. Applications usually enable their driver on `laravel-rust`
+## themselves, so these features only matter when nothing else selects a driver.
+sqlite = ["laravel-rust/database-sqlite"]
+## Enables Laravel's PostgreSQL driver.
+postgres = ["laravel-rust/database-postgres"]
+## Enables Laravel's MySQL and MariaDB driver.
+mysql = ["laravel-rust/database-mysql"]
+
+[dependencies]
+laravel-rust = { version = "0.1.4", default-features = false, features = ["database"] }
+axum = { version = "0.8", default-features = false }
+futures-util = "0.3"
+http = "1"
+indexmap = "2"
+md5 = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"] }
+uuid = { version = "1", features = ["v7"] }
+
+[dev-dependencies]
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"] }
+laravel-rust = { version = "0.1.4", default-features = false, features = ["database", "database-sqlite"] }
+
+[package.metadata.docs.rs]
+features = ["sqlite"]
