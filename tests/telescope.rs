@@ -49,11 +49,17 @@ async fn fail() -> laravel::Result<String> {
     Err(laravel::Error::msg("Something broke"))
 }
 
+/// SQLite in memory, or the database in `DATABASE_URL` (run the tests with `--features mysql` or
+/// `--features postgres` for those drivers).
+fn database_url() -> String {
+    std::env::var("DATABASE_URL").unwrap_or_else(|_| "sqlite::memory:".to_owned())
+}
+
 fn app() -> Application {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs([("DATABASE_URL", database_url())])
         .with_envs([
-            ("DATABASE_URL", "sqlite::memory:"),
             ("APP_URL", "http://localhost"),
             ("APP_NAME", "Rivervo"),
             ("APP_KEY", "base64:2fl+Ktvkfl+Fuz4Qp/A75G2RTiWVA/ZoKZvp6fiiM10="),
@@ -255,6 +261,15 @@ async fn lists_entries_through_the_api(app: Application) -> laravel::Result<()> 
     let entry = &body["entries"][0];
     assert_eq!(entry["type"], "request");
     assert!(entry["sequence"].is_number());
+    // `Y-m-d H:i:s`, read from MySQL's date and time column...
+    let created_at = entry["created_at"].as_str().unwrap_or_default();
+    assert_eq!(created_at.len(), 19, "{created_at}");
+    assert!(
+        created_at.parse::<laravel::time::civil::DateTime>().is_ok(),
+        "{created_at}"
+    );
+    let today = laravel::now().timestamp().strftime("%Y-%m-%d").to_string();
+    assert!(created_at.starts_with(&today), "{created_at}");
 
     let id = entry["id"].as_str().unwrap();
     let shown = app

@@ -1,6 +1,8 @@
 //! `DatabaseEntriesRepository`: entries in `telescope_entries`, their tags and the monitored tags.
 
 use laravel::db::{self, Builder, Values, col};
+use laravel::time::civil::DateTime;
+use laravel::time::tz::Offset;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -14,8 +16,11 @@ fn table(name: &str) -> laravel::Result<Builder> {
     })
 }
 
-fn date_time(timestamp: laravel::time::Timestamp) -> String {
-    timestamp.strftime("%Y-%m-%d %H:%M:%S").to_string()
+/// A UTC date and time to the second, as Telescope stores `created_at`. It binds as a date and
+/// time, so PostgreSQL accepts it in its `timestamp` column, and as `Y-m-d H:i:s` text on SQLite.
+fn date_time(timestamp: laravel::time::Timestamp) -> DateTime {
+    let seconds = laravel::time::Timestamp::from_second(timestamp.as_second()).unwrap_or(timestamp);
+    Offset::UTC.to_datetime(seconds)
 }
 
 /// An entry as the dashboard reads it: `EntryResult`.
@@ -57,8 +62,9 @@ pub struct EntryQueryOptions {
     pub limit: i64,
 }
 
-/// One row of `telescope_entries`.
-type Row = (i64, String, String, Option<String>, String, String, Option<String>);
+/// One row of `telescope_entries`. `created_at` decodes as a date and time, which MySQL's and
+/// PostgreSQL's date and time columns need (they don't decode as text), and SQLite's text parses as.
+type Row = (i64, String, String, Option<String>, String, String, Option<DateTime>);
 
 fn result(row: Row, tags: Vec<String>, with_sequence: bool) -> Option<EntryResult> {
     let (sequence, uuid, batch_id, family_hash, kind, content, created_at) = row;
@@ -74,7 +80,9 @@ fn result(row: Row, tags: Vec<String>, with_sequence: bool) -> Option<EntryResul
         content,
         tags,
         family_hash,
-        created_at: created_at.unwrap_or_default().chars().take(19).collect(),
+        created_at: created_at
+            .map(|created_at| created_at.strftime("%Y-%m-%d %H:%M:%S").to_string())
+            .unwrap_or_default(),
     })
 }
 
