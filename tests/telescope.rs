@@ -300,6 +300,53 @@ async fn lists_entries_through_the_api(app: Application) -> laravel::Result<()> 
     Ok(())
 }
 
+/// PHP records and reads `$request->input()`, which holds the query string: a `GET` request's
+/// parameters are its payload, and the API reads its options and tags from the URL too.
+#[laravel::test(app = app)]
+async fn the_query_string_is_part_of_the_input(app: Application) -> laravel::Result<()> {
+    user().await;
+    app.get("/users?search=tay&filter[role]=admin&password=secret")
+        .await
+        .assert_ok();
+    let requests = entries("request").await;
+    let request = requests
+        .iter()
+        .find(|entry| entry.content["method"] == "GET")
+        .expect("the GET request");
+    assert_eq!(
+        request.content["payload"],
+        json!({ "search": "tay", "filter": { "role": "admin" }, "password": "********" })
+    );
+
+    app.get("/users").await.assert_ok();
+    let api = |path: &str| format!("/telescope/telescope-api/{path}");
+    let listed = app
+        .post(api("requests?take=1"))
+        .header("x-telescope", "1")
+        .json(json!({}))
+        .await;
+    listed.assert_ok();
+    assert_eq!(listed.json()["entries"].as_array().map(Vec::len), Some(1));
+
+    app.post(api("monitored-tags?tag=Auth%3A1"))
+        .header("x-telescope", "1")
+        .await
+        .assert_ok();
+    app.get(api("monitored-tags"))
+        .header("x-telescope", "1")
+        .await
+        .assert_json(json!({ "tags": ["Auth:1"] }));
+    app.post(api("monitored-tags/delete?tag=Auth%3A1"))
+        .header("x-telescope", "1")
+        .await
+        .assert_ok();
+    app.get(api("monitored-tags"))
+        .header("x-telescope", "1")
+        .await
+        .assert_json(json!({ "tags": [] }));
+    Ok(())
+}
+
 #[laravel::test(app = app)]
 async fn monitors_tags_toggles_recording_and_clears(app: Application) -> laravel::Result<()> {
     let api = |path: &str| format!("/telescope/telescope-api/{path}");

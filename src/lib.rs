@@ -6,6 +6,7 @@ mod config;
 mod entry;
 mod http;
 mod provider;
+mod query_input;
 mod storage;
 mod watchers;
 

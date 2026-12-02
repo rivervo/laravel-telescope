@@ -208,7 +208,7 @@ fn with_avatar(entry: &EntryResult) -> Value {
 }
 
 async fn index(kind: &'static str, request: Request) -> laravel::Result<Response> {
-    let params: Map<String, Value> = request.parse().unwrap_or_default();
+    let params: Map<String, Value> = crate::query_input::input(&request).unwrap_or_default();
     let entries = EntriesRepository.get(Some(kind), &options_from(&params)).await?;
     Ok(json_response(
         &json!({ "entries": entries, "status": status(kind).await }),
@@ -272,7 +272,7 @@ async fn dumps(request: Request) -> laravel::Result<Response> {
         laravel::time::SignedDuration::from_secs(4),
     )
     .await;
-    let params: Map<String, Value> = request.parse().unwrap_or_default();
+    let params: Map<String, Value> = crate::query_input::input(&request).unwrap_or_default();
     let entries = EntriesRepository
         .get(Some(entry_type::DUMP), &options_from(&params))
         .await?;
@@ -283,7 +283,7 @@ async fn dumps(request: Request) -> laravel::Result<Response> {
 
 /// `PUT /telescope-api/exceptions/{id}`: `ExceptionController::update()`, `resolved_at=now`.
 async fn update_exception(Params(id): Params<String>, request: Request) -> laravel::Result<Response> {
-    let params: Map<String, Value> = request.parse().unwrap_or_default();
+    let params: Map<String, Value> = crate::query_input::input(&request).unwrap_or_default();
     let entry = EntriesRepository.find(&id).await?;
     if params.get("resolved_at").and_then(Value::as_str) == Some("now") {
         let now = laravel::now().timestamp().strftime("%Y-%m-%d %H:%M:%S").to_string();
@@ -350,7 +350,7 @@ async fn monitored_tags() -> laravel::Result<Response> {
 
 /// `MonitoredTagController::store()`.
 async fn monitor_tag(request: Request) -> laravel::Result<Response> {
-    let params: Map<String, Value> = request.parse().unwrap_or_default();
+    let params: Map<String, Value> = crate::query_input::input(&request).unwrap_or_default();
     if let Some(tag) = string(&params, "tag") {
         EntriesRepository.monitor(&[tag]).await?;
     }
@@ -359,7 +359,7 @@ async fn monitor_tag(request: Request) -> laravel::Result<Response> {
 
 /// `MonitoredTagController::destroy()`.
 async fn stop_monitoring_tag(request: Request) -> laravel::Result<Response> {
-    let params: Map<String, Value> = request.parse().unwrap_or_default();
+    let params: Map<String, Value> = crate::query_input::input(&request).unwrap_or_default();
     if let Some(tag) = string(&params, "tag") {
         EntriesRepository.stop_monitoring(&[tag]).await?;
     }

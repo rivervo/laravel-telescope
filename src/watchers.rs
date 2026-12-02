@@ -138,7 +138,8 @@ impl Middleware for RecordRequests {
         }
         hide(&mut headers, &config.hidden_request_headers);
         let _ = request.load_input().await;
-        let mut payload: Map<String, Value> = request.parse().unwrap_or_default();
+        // `$request->input()`: the query string, with the body on top.
+        let mut payload: Map<String, Value> = crate::query_input::input(&request).unwrap_or_default();
         hide(&mut payload, &config.hidden_request_parameters);
 
         let response = next.run(request).await;
