@@ -77,6 +77,8 @@ fn app() -> Application {
     app_authorizing("x-telescope")
 }
 
+laravel::db::migrations!(fn migrations = "tests/database/migrations");
+
 /// The test application, whose `auth()` callback allows requests with the `header` header.
 fn app_authorizing(header: &'static str) -> Application {
     Application::configure()
@@ -111,7 +113,7 @@ fn app_authorizing(header: &'static str) -> Application {
                 route.get("/register", register);
             });
         })
-        .with_migrations(laravel::db::migrations!("tests/database/migrations"))
+        .with_migrations(migrations())
         .refresh_database()
         .create()
 }

@@ -1,6 +1,6 @@
 [package]
 name = "laravel-telescope"
-version = "0.1.4"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -21,7 +21,7 @@ postgres = ["laravel-rust/database-postgres"]
 mysql = ["laravel-rust/database-mysql"]
 
 [dependencies]
-laravel-rust = { version = "0.1.4", default-features = false, features = ["database"] }
+laravel-rust = { version = "0.2", default-features = false, features = ["database"] }
 axum = { version = "0.8", default-features = false }
 futures-util = "0.3"
 http = "1"
@@ -37,7 +37,7 @@ uuid = { version = "1", features = ["v7"] }
 
 [dev-dependencies]
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"] }
-laravel-rust = { version = "0.1.4", default-features = false, features = ["database", "database-sqlite"] }
+laravel-rust = { version = "0.2", default-features = false, features = ["database", "database-sqlite"] }
 
 [package.metadata.docs.rs]
 features = ["sqlite"]

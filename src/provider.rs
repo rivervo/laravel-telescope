@@ -117,6 +117,8 @@ async fn flush_stale() -> laravel::Result<()> {
     crate::storage::EntriesRepository.store(entries).await
 }
 
+laravel::db::migrations!(fn migrations = "database/migrations");
+
 impl ServiceProvider for TelescopeServiceProvider {
     fn config(&self, config: &mut Config, env: &Env) {
         config.discover(env!("CARGO_CRATE_NAME"), env);
@@ -127,7 +129,7 @@ impl ServiceProvider for TelescopeServiceProvider {
     }
 
     fn register(&self, app: &mut Registrar) {
-        app.migrations().add(laravel::db::migrations!("database/migrations"));
+        app.migrations().add(migrations());
         app.discover(env!("CARGO_CRATE_NAME"));
         if let Some(auth) = &self.auth {
             app.instance(crate::http::DashboardAuth(auth.clone()));
