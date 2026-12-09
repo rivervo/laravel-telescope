@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-09
+
+- Requires laravel-rust 0.3 (`laravel-rust = "0.3"`; unified database API without sqlx, CSRF mismatches answered with 403). The migration and the tests use `laravel::db::Transaction` instead of the removed `AnyTransaction`.
+- The user of an entry (`IncomingEntry::user()`) is read through `Auth`'s public `FromRequestParts` extractor, since laravel-rust 0.3 made `Auth::of` crate-private; the README's `auth` example does the same.
+- `LogWatcher` skips the database's own lines by laravel-rust 0.3's `laravel::db` target instead of `sqlx`'s.
+
 ## 0.2.0 — 2026-12-04
 
 - Requires laravel-rust 0.2. Its `laravel::db::migrations!` macro is now declared at module level (`laravel::db::migrations!(fn migrations = "...");`), so applications on laravel-rust 0.1 stay on the previous release.

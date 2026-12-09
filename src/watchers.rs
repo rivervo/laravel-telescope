@@ -58,13 +58,28 @@ const SESSION_KEY: &str = "laravel_telescope.session";
 /// Resolves the logged-in user of a request as `{id, name, email}`.
 pub(crate) type ResolveUser = fn(&http::request::Parts) -> futures_util::future::BoxFuture<'_, Option<Value>>;
 
+/// The request's `Auth` for `U`. laravel-rust 0.3 made `Auth::of` crate-private, so this goes
+/// through its public extractor on a copy of the request's head (the extensions share the
+/// request's auth cache, so the user is loaded once).
+async fn auth_of<U: laravel::auth::Authenticatable>(parts: &http::request::Parts) -> Option<laravel::auth::Auth<U>> {
+    use axum::extract::FromRequestParts;
+
+    let (mut head, ()) = http::Request::new(()).into_parts();
+    head.method = parts.method.clone();
+    head.uri = parts.uri.clone();
+    head.version = parts.version;
+    head.headers = parts.headers.clone();
+    head.extensions = parts.extensions.clone();
+    laravel::auth::Auth::<U>::from_request_parts(&mut head, &()).await.ok()
+}
+
 /// The request's logged-in `U`, as `IncomingEntry::user()` records it.
 pub(crate) fn resolve_user<U>(parts: &http::request::Parts) -> futures_util::future::BoxFuture<'_, Option<Value>>
 where
     U: laravel::auth::Authenticatable + Model + serde::Serialize,
 {
     Box::pin(async move {
-        let auth = laravel::auth::Auth::<U>::of(parts).await.ok()?;
+        let auth = auth_of::<U>(parts).await?;
         let user = auth.user().await.ok()??;
         let fields = serde_json::to_value(&user).unwrap_or(Value::Null);
         Some(json!({
@@ -425,7 +440,7 @@ impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for LogWatcher {
         // lines would record themselves.
         if target.starts_with("laravel::errors")
             || target.starts_with("laravel_telescope")
-            || target.starts_with("sqlx")
+            || target.starts_with("laravel::db")
         {
             return;
         }
