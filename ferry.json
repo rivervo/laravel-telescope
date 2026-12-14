@@ -1,0 +1,27 @@
+{
+  "ports": "laravel/telescope",
+  "parity": "partial",
+  "missing": [
+    "Mail watcher",
+    "Notification watcher",
+    "Cache watcher",
+    "Redis watcher",
+    "View watcher",
+    "Gate watcher",
+    "Event watcher",
+    "HTTP client watcher",
+    "Dump watcher",
+    "Command watcher",
+    "Schedule watcher",
+    "Batch watcher",
+    "Controller action, middleware and memory on request entries",
+    "Pending state, payload data and timeout on job entries",
+    "Stack traces on exception entries",
+    "Bound values in recorded SQL (only for bind_visible bindings)",
+    "Telescope::filter() and filterBatch()",
+    "Telescope::tag()",
+    "Telescope::avatar()",
+    "Serving the dashboard on a separate domain (domain setting)",
+    "Dashboard in the application's time zone"
+  ]
+}
