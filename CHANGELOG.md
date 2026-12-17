@@ -7,6 +7,7 @@ All notable changes to this package are documented here. The format follows [Kee
 ## 0.4.0 — 2026-12-17
 
 - Requires laravel-rust 0.4 (`laravel-rust = "0.4"`). Telescope uses none of the APIs 0.4 changed, so its code doesn't change; entries keep their UUID v7 identifiers, which the ULID change doesn't touch. Thanks @MElkmeshi (#3). Applications follow the [laravel-rust upgrade guide](https://github.com/laravel/rust-framework/blob/v0.4.0/docs/upgrade.md).
+- For applications whose users have ULID keys: laravel-rust 0.4 writes ULIDs in lowercase, so the user recorded on new entries (`user.id` and the `Auth:{id}` tag) is lowercase while entries recorded before the upgrade keep the uppercase form. Searching by the `Auth:{id}` tag finds only one of the two forms; the crate does not rewrite stored entries. Applications that need older entries searchable can lowercase the `Auth:` tags in `telescope_entries_tags` and `user.id` in `telescope_entries.content` themselves.
 - Dependencies: tokio 1.54.2, indexmap 2.15, rand 0.10.5 (lockfile).
 
 ## 0.3.0 — 2026-12-09
