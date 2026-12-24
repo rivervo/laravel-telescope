@@ -4,6 +4,11 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-24
+
+- Requires laravel-rust 0.5 (`laravel-rust = "0.5"`). Telescope uses none of the APIs 0.5 changed (job dispatch returning `Option`, the removed `retry_on_lost_connection`, the new `locale` fields on `config::app::App`), so its code doesn't change. laravel-rust 0.5 retries a query once after a lost connection; Telescope stores entries inside a transaction, which is never retried, and `uuid` is unique, so an entry can't be stored twice. Applications follow the [laravel-rust upgrade guide](https://github.com/laravel/rust-framework/blob/v0.5.0/docs/upgrade.md).
+- Dependencies: tokio 1.55.0 (#4), libc 0.2.192, thiserror 2.0.24, uuid 1.30.0 (lockfile).
+
 ## 0.4.0 — 2026-12-17
 
 - Requires laravel-rust 0.4 (`laravel-rust = "0.4"`). Telescope uses none of the APIs 0.4 changed, so its code doesn't change; entries keep their UUID v7 identifiers, which the ULID change doesn't touch. Thanks @MElkmeshi (#3). Applications follow the [laravel-rust upgrade guide](https://github.com/laravel/rust-framework/blob/v0.4.0/docs/upgrade.md).
