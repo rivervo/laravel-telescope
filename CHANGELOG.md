@@ -4,6 +4,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## Unreleased
 
+- Requires laravel-rust 0.7 (`laravel-rust = "0.7"`). Telescope uses none of the APIs that 0.6 and 0.7 changed, so its code doesn't change.
+
 ## 0.5.0 — 2026-12-24
 
 - Requires laravel-rust 0.5 (`laravel-rust = "0.5"`). Telescope uses none of the APIs 0.5 changed (job dispatch returning `Option`, the removed `retry_on_lost_connection`, the new `locale` fields on `config::app::App`), so its code doesn't change. laravel-rust 0.5 retries a query once after a lost connection; Telescope stores entries inside a transaction, which is never retried, and `uuid` is unique, so an entry can't be stored twice. Applications follow the [laravel-rust upgrade guide](https://github.com/laravel/rust-framework/blob/v0.5.0/docs/upgrade.md).
