@@ -4,7 +4,10 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## Unreleased
 
-- Requires laravel-rust 0.7 (`laravel-rust = "0.7"`). Telescope uses none of the APIs that 0.6 and 0.7 changed, so its code doesn't change.
+## 0.6.0 — 2026-12-30
+
+- Requires laravel-rust 0.7 (`laravel-rust = "0.7"`). There is no release of this crate for laravel-rust 0.6; it moves straight from laravel-rust 0.5 to 0.7. Telescope uses none of the APIs that 0.6 and 0.7 changed, so its code doesn't change: its tables are named in its own queries and migrations, and the request watcher keeps the client's IP inside the entry's JSON content, not in an `ip_address` column, so 0.6's PostgreSQL `inet` change doesn't affect it. Thanks @aphofstede (#5). Applications follow the [laravel-rust upgrade guide](https://github.com/laravel/rust-framework/blob/v0.7.0/docs/upgrade.md).
+- Dependencies: tokio 1.55.1 (lockfile).
 
 ## 0.5.0 — 2026-12-24
 
